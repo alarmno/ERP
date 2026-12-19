@@ -17,10 +17,11 @@ jobs:
           tar -xzf aq-sanadat-source.tar.gz
           cp -a aqsmart_rebuild/. .
           rm -rf aqsmart_rebuild aq-sanadat-source.tar.gz
-          # The GitHub App token cannot push workflow-file changes. CI is added separately.
           rm -f .github/workflows/android-ci.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -m "Materialize AQ Sanadat rebuild source"
-          git push
+          git fetch origin rebuild/aqsmart-android-foundation
+          git rebase origin/rebuild/aqsmart-android-foundation
+          git push origin HEAD:rebuild/aqsmart-android-foundation
