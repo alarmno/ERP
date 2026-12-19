@@ -24,8 +24,10 @@ jobs:
           gradle-version: "8.13"
       - name: Accept SDK licenses and install platform
         run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -x "$SDKMANAGER"
+          printf 'y\ny\ny\ny\ny\ny\ny\ny\ny\ny\n' | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
       - name: Domain unit tests
         run: gradle :core:domain:test
       - name: Assemble debug APK
@@ -52,8 +54,10 @@ jobs:
           gradle-version: "8.13"
       - name: Accept SDK licenses and install platform
         run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -x "$SDKMANAGER"
+          printf 'y\ny\ny\ny\ny\ny\ny\ny\ny\ny\n' | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
       - name: Run Room tests on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
