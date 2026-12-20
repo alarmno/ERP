@@ -1,5 +1,6 @@
 package com.aq.sanadat.database.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -187,7 +188,8 @@ data class InvoiceEntity(
     val journalEntryId: String? = null,
     val createdByUserId: String,
     val createdAt: Long,
-    val postedAt: Long? = null
+    val postedAt: Long? = null,
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = createdAt
 )
 
 @Entity(tableName = "invoice_lines", indices = [Index("invoiceId"), Index("productId")], foreignKeys = [
