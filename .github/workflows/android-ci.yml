@@ -28,6 +28,19 @@ jobs:
         run: ./gradlew :core:domain:test
       - name: Assemble debug APK
         run: ./gradlew :app:assembleDebug
+      - name: Verify and expose exported Room schema
+        run: |
+          schema_file=core/database/schemas/com.aq.sanadat.database.SanadatDatabase/1.json
+          test -s "$schema_file"
+          echo "::group::Exported Room schema v1"
+          cat "$schema_file"
+          echo "::endgroup::"
+      - name: Upload exported Room schema
+        uses: actions/upload-artifact@v4
+        with:
+          name: aq-sanadat-room-schema-v1
+          path: core/database/schemas/**/*.json
+          if-no-files-found: error
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
