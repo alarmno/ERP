@@ -50,6 +50,7 @@ class SanadatDatabaseTest {
                 db.journalDao().insertLines(listOf(JournalLineEntity("l3", id, "1110", companyId = companyId, debit = "1", currencyCode = "SAR")))
             }
         }
+        Unit
     }
 
     @Test fun rejectsUnbalancedJournal() = kotlinx.coroutines.runBlocking {
