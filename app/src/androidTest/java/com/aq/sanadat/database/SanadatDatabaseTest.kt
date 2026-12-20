@@ -36,6 +36,12 @@ class SanadatDatabaseTest {
 
     @After fun tearDown() { db.close() }
 
+    private fun countRows(sql: String): Long =
+        db.openHelper.readableDatabase.query(sql).use { cursor ->
+            check(cursor.moveToFirst()) { "COUNT query returned no rows: $sql" }
+            cursor.getLong(0)
+        }
+
     @Test fun balancedJournalPostsAndBecomesImmutable() = kotlinx.coroutines.runBlocking {
         val id = UUID.randomUUID().toString()
         db.journalDao().insertEntry(JournalEntryEntity(id, companyId, "fy", "JV-1", "2026-12-01", "MANUAL", null, "Test", "DRAFT", "user", 1))
@@ -93,15 +99,15 @@ class SanadatDatabaseTest {
         assertThrows(Exception::class.java) {
             db.openHelper.writableDatabase.execSQL("DELETE FROM currencies WHERE code='SAR'")
         }
-        assertEquals(1, android.database.DatabaseUtils.longForQuery(db.openHelper.readableDatabase, "SELECT COUNT(*) FROM currencies WHERE code='SAR'", null).toInt())
+        assertEquals(1, countRows("SELECT COUNT(*) FROM currencies WHERE code='SAR'").toInt())
     }
 
     @Test fun companyDeletionCascadesUnreferencedMasterData() {
         db.openHelper.writableDatabase.execSQL("INSERT INTO warehouses(id,companyId,code,name,address,isDefault,isActive) VALUES('cascade-w','company-test','CW','Cascade Warehouse',NULL,0,1)")
         db.openHelper.writableDatabase.execSQL("INSERT INTO products(id,companyId,sku,name,barcode,categoryId,baseUnit,costingMethod,salePrice,isStockTracked,isActive,createdAt) VALUES('cascade-p','company-test','CAS-1','Cascade Product',NULL,NULL,'EA','WEIGHTED_AVERAGE','1',1,1,1)")
         db.openHelper.writableDatabase.execSQL("DELETE FROM companies WHERE id='company-test'")
-        assertEquals(0, android.database.DatabaseUtils.longForQuery(db.openHelper.readableDatabase, "SELECT COUNT(*) FROM warehouses WHERE id='cascade-w'", null).toInt())
-        assertEquals(0, android.database.DatabaseUtils.longForQuery(db.openHelper.readableDatabase, "SELECT COUNT(*) FROM products WHERE id='cascade-p'", null).toInt())
+        assertEquals(0, countRows("SELECT COUNT(*) FROM warehouses WHERE id='cascade-w'").toInt())
+        assertEquals(0, countRows("SELECT COUNT(*) FROM products WHERE id='cascade-p'").toInt())
     }
 
 }

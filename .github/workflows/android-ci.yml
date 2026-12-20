@@ -20,18 +20,14 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.13"
-      - name: Accept SDK licenses and install platform
-        run: |
-          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
-          test -x "$SDKMANAGER"
-          printf 'y\ny\ny\ny\ny\ny\ny\ny\ny\ny\n' | "$SDKMANAGER" --licenses
-          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+      - name: Install pinned Android SDK packages
+        run: bash .github/scripts/install-android-sdk.sh
+      - name: Verify development environment
+        run: bash .github/scripts/verify-android-environment.sh
       - name: Domain unit tests
-        run: gradle :core:domain:test
+        run: ./gradlew :core:domain:test
       - name: Assemble debug APK
-        run: gradle :app:assembleDebug
+        run: ./gradlew :app:assembleDebug
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -52,14 +48,10 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.13"
-      - name: Accept SDK licenses and install platform
-        run: |
-          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
-          test -x "$SDKMANAGER"
-          printf 'y\ny\ny\ny\ny\ny\ny\ny\ny\ny\n' | "$SDKMANAGER" --licenses
-          "$SDKMANAGER" "platforms;android-34" "platforms;android-35" "build-tools;35.0.0"
+      - name: Install pinned Android SDK packages
+        run: bash .github/scripts/install-android-sdk.sh
+      - name: Verify development environment
+        run: bash .github/scripts/verify-android-environment.sh
       - name: Run app-targeted Room instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
         with:

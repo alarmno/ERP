@@ -38,7 +38,7 @@ fi
 echo "Android emulator boot completed on $SERIAL"
 adb -s "$SERIAL" shell getprop ro.build.version.sdk
 
-gradle :app:connectedDebugAndroidTest --stacktrace --no-daemon
+./gradlew :app:connectedDebugAndroidTest --stacktrace --no-daemon
 
 python3 - <<'PY'
 from pathlib import Path
