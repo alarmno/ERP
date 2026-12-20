@@ -69,34 +69,7 @@ jobs:
           disable-linux-hw-accel: true
           emulator-boot-timeout: 1200
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 3072 -cores 2
-          script: |
-            set -eu
-            adb start-server
-            adb wait-for-device
-            for attempt in $(seq 1 90); do
-              state="$(adb -s "$ANDROID_SERIAL" get-state 2>/dev/null || true)"
-              boot="$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
-              if [ "$state" = "device" ] && [ "$boot" = "1" ]; then
-                break
-              fi
-              sleep 2
-            done
-            test "$(adb -s "$ANDROID_SERIAL" get-state)" = "device"
-            test "$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed | tr -d '\r')" = "1"
-            echo "Android emulator boot completed on $ANDROID_SERIAL"
-            adb -s "$ANDROID_SERIAL" shell getprop ro.build.version.sdk
-            set +e
-            gradle :app:connectedDebugAndroidTest --stacktrace --no-daemon
-            test_status=$?
-            set -e
-            if [ "$test_status" -ne 0 ]; then
-              mkdir -p app/build/outputs/ci-diagnostics
-              adb devices -l > app/build/outputs/ci-diagnostics/adb-devices.txt 2>&1 || true
-              adb -s "$ANDROID_SERIAL" logcat -d -b all -v threadtime > app/build/outputs/ci-diagnostics/emulator-logcat.txt 2>&1 || true
-              grep -E "AndroidRuntime|AndroidJUnitRunner|TestRunner|FATAL EXCEPTION|NoClassDefFoundError|ClassNotFoundException|SanadatDatabaseTest|Process .* died" app/build/outputs/ci-diagnostics/emulator-logcat.txt | tail -n 400 || true
-              find app/build/reports/androidTests app/build/outputs/androidTest-results -type f -maxdepth 7 -print 2>/dev/null || true
-            fi
-            exit "$test_status"
+          script: bash .github/scripts/run-room-instrumentation.sh
       - name: Upload Room instrumentation diagnostics
         if: always()
         uses: actions/upload-artifact@v4
