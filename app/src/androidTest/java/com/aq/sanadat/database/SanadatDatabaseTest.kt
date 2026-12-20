@@ -79,5 +79,29 @@ class SanadatDatabaseTest {
         assertEquals(0, db.inventoryDao().movementExists("movement-1"))
     }
 
-}
 
+    @Test fun foreignKeysRejectOrphanInventoryRows() {
+        assertThrows(Exception::class.java) {
+            db.openHelper.writableDatabase.execSQL("INSERT INTO inventory_balances(productId,warehouseId,quantity,inventoryValue,averageUnitCost,updatedAt) VALUES('missing-product','missing-warehouse','1','1','1',1)")
+        }
+        assertThrows(Exception::class.java) {
+            db.openHelper.writableDatabase.execSQL("INSERT INTO warehouses(id,companyId,code,name,address,isDefault,isActive) VALUES('orphan-warehouse','missing-company','OX','Orphan',NULL,0,1)")
+        }
+    }
+
+    @Test fun foreignKeysRestrictReferencedCurrencyDeletion() {
+        assertThrows(Exception::class.java) {
+            db.openHelper.writableDatabase.execSQL("DELETE FROM currencies WHERE code='SAR'")
+        }
+        assertEquals(1, android.database.DatabaseUtils.longForQuery(db.openHelper.readableDatabase, "SELECT COUNT(*) FROM currencies WHERE code='SAR'", null).toInt())
+    }
+
+    @Test fun companyDeletionCascadesUnreferencedMasterData() {
+        db.openHelper.writableDatabase.execSQL("INSERT INTO warehouses(id,companyId,code,name,address,isDefault,isActive) VALUES('cascade-w','company-test','CW','Cascade Warehouse',NULL,0,1)")
+        db.openHelper.writableDatabase.execSQL("INSERT INTO products(id,companyId,sku,name,barcode,categoryId,baseUnit,costingMethod,salePrice,isStockTracked,isActive,createdAt) VALUES('cascade-p','company-test','CAS-1','Cascade Product',NULL,NULL,'EA','WEIGHTED_AVERAGE','1',1,1,1)")
+        db.openHelper.writableDatabase.execSQL("DELETE FROM companies WHERE id='company-test'")
+        assertEquals(0, android.database.DatabaseUtils.longForQuery(db.openHelper.readableDatabase, "SELECT COUNT(*) FROM warehouses WHERE id='cascade-w'", null).toInt())
+        assertEquals(0, android.database.DatabaseUtils.longForQuery(db.openHelper.readableDatabase, "SELECT COUNT(*) FROM products WHERE id='cascade-p'", null).toInt())
+    }
+
+}
