@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.aq.sanadat.database.dao.InventoryDao
 import com.aq.sanadat.database.dao.InvoiceDao
@@ -21,7 +22,7 @@ import com.aq.sanadat.database.entity.*
         DocumentSequenceEntity::class, AuditEventEntity::class, AppSettingEntity::class,
         BackupRecordEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class SanadatDatabase : RoomDatabase() {
@@ -32,12 +33,22 @@ abstract class SanadatDatabase : RoomDatabase() {
     companion object {
         @Volatile private var instance: SanadatDatabase? = null
 
+        /** Adds invoice edit tracking while preserving existing invoice timestamps. */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE invoices ADD COLUMN updatedAt INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE invoices SET updatedAt = createdAt WHERE updatedAt = 0")
+            }
+        }
+
         fun getInstance(context: Context): SanadatDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(
                 context.applicationContext,
                 SanadatDatabase::class.java,
                 "aq_sanadat.db"
-            ).addCallback(PostedJournalImmutabilityCallback).build().also { instance = it }
+            ).addMigrations(MIGRATION_1_2)
+                .addCallback(PostedJournalImmutabilityCallback)
+                .build().also { instance = it }
         }
     }
 }
