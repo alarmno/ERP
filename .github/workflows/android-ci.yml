@@ -44,7 +44,6 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-      # The hosted runner has no /dev/kvm. QEMU must explicitly allow TCG.
       ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - uses: actions/checkout@v4
@@ -60,32 +59,42 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
           test -x "$SDKMANAGER"
           printf 'y\ny\ny\ny\ny\ny\ny\ny\ny\ny\n' | "$SDKMANAGER" --licenses
-          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
-      - name: Run Room tests on software-emulated Android device
+          "$SDKMANAGER" "platforms;android-34" "platforms;android-35" "build-tools;35.0.0"
+      - name: Run app-targeted Room instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 34
           arch: x86_64
           profile: pixel_2
           disable-linux-hw-accel: true
           emulator-boot-timeout: 1200
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 3072 -cores 2
           script: |
             set -eu
             adb start-server
             adb wait-for-device
+            for attempt in $(seq 1 90); do
+              state="$(adb -s "$ANDROID_SERIAL" get-state 2>/dev/null || true)"
+              boot="$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+              if [ "$state" = "device" ] && [ "$boot" = "1" ]; then
+                break
+              fi
+              sleep 2
+            done
+            test "$(adb -s "$ANDROID_SERIAL" get-state)" = "device"
             test "$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed | tr -d '\r')" = "1"
             echo "Android emulator boot completed on $ANDROID_SERIAL"
             adb -s "$ANDROID_SERIAL" shell getprop ro.build.version.sdk
             set +e
-            gradle :core:database:connectedDebugAndroidTest --stacktrace
+            gradle :app:connectedDebugAndroidTest --stacktrace --no-daemon
             test_status=$?
             set -e
             if [ "$test_status" -ne 0 ]; then
-              mkdir -p core/database/build/outputs/ci-diagnostics
-              adb -s "$ANDROID_SERIAL" logcat -d -v threadtime > core/database/build/outputs/ci-diagnostics/emulator-logcat.txt
-              grep -E "AndroidRuntime|AndroidJUnitRunner|TestRunner|FATAL EXCEPTION|NoClassDefFoundError|ClassNotFoundException|SanadatDatabaseTest" core/database/build/outputs/ci-diagnostics/emulator-logcat.txt | tail -n 300 || true
-              find core/database/build/reports/androidTests core/database/build/outputs/androidTest-results -type f -maxdepth 6 -print 2>/dev/null || true
+              mkdir -p app/build/outputs/ci-diagnostics
+              adb devices -l > app/build/outputs/ci-diagnostics/adb-devices.txt 2>&1 || true
+              adb -s "$ANDROID_SERIAL" logcat -d -b all -v threadtime > app/build/outputs/ci-diagnostics/emulator-logcat.txt 2>&1 || true
+              grep -E "AndroidRuntime|AndroidJUnitRunner|TestRunner|FATAL EXCEPTION|NoClassDefFoundError|ClassNotFoundException|SanadatDatabaseTest|Process .* died" app/build/outputs/ci-diagnostics/emulator-logcat.txt | tail -n 400 || true
+              find app/build/reports/androidTests app/build/outputs/androidTest-results -type f -maxdepth 7 -print 2>/dev/null || true
             fi
             exit "$test_status"
       - name: Upload Room instrumentation diagnostics
@@ -94,7 +103,8 @@ jobs:
         with:
           name: aq-sanadat-room-test-results
           path: |
-            core/database/build/reports/androidTests/connected/debug/**
-            core/database/build/outputs/androidTest-results/connected/debug/**
-            core/database/build/outputs/ci-diagnostics/**
+            app/build/reports/androidTests/connected/debug/**
+            app/build/outputs/androidTest-results/connected/debug/**
+            app/build/outputs/ci-diagnostics/**
+            app/build/outputs/apk/androidTest/debug/*.apk
           if-no-files-found: warn
