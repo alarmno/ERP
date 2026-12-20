@@ -86,19 +86,23 @@ class SanadatDatabaseTest {
     }
 
 
+    private fun assertDatabaseOperationFails(sql: String) {
+        var failed = false
+        try {
+            db.openHelper.writableDatabase.execSQL(sql)
+        } catch (_: Exception) {
+            failed = true
+        }
+        assertEquals("Expected SQL operation to fail: $sql", true, failed)
+    }
+
     @Test fun foreignKeysRejectOrphanInventoryRows() {
-        assertThrows(Exception::class.java) {
-            db.openHelper.writableDatabase.execSQL("INSERT INTO inventory_balances(productId,warehouseId,quantity,inventoryValue,averageUnitCost,updatedAt) VALUES('missing-product','missing-warehouse','1','1','1',1)")
-        }
-        assertThrows(Exception::class.java) {
-            db.openHelper.writableDatabase.execSQL("INSERT INTO warehouses(id,companyId,code,name,address,isDefault,isActive) VALUES('orphan-warehouse','missing-company','OX','Orphan',NULL,0,1)")
-        }
+        assertDatabaseOperationFails("INSERT INTO inventory_balances(productId,warehouseId,quantity,inventoryValue,averageUnitCost,updatedAt) VALUES('missing-product','missing-warehouse','1','1','1',1)")
+        assertDatabaseOperationFails("INSERT INTO warehouses(id,companyId,code,name,address,isDefault,isActive) VALUES('orphan-warehouse','missing-company','OX','Orphan',NULL,0,1)")
     }
 
     @Test fun foreignKeysRestrictReferencedCurrencyDeletion() {
-        assertThrows(Exception::class.java) {
-            db.openHelper.writableDatabase.execSQL("DELETE FROM currencies WHERE code='SAR'")
-        }
+        assertDatabaseOperationFails("DELETE FROM currencies WHERE code='SAR'")
         assertEquals(1, countRows("SELECT COUNT(*) FROM currencies WHERE code='SAR'").toInt())
     }
 
