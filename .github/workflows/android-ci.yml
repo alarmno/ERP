@@ -77,4 +77,24 @@ jobs:
             test "$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed | tr -d '\r')" = "1"
             echo "Android emulator boot completed on $ANDROID_SERIAL"
             adb -s "$ANDROID_SERIAL" shell getprop ro.build.version.sdk
-            gradle :core:database:connectedDebugAndroidTest
+            set +e
+            gradle :core:database:connectedDebugAndroidTest --stacktrace
+            test_status=$?
+            set -e
+            if [ "$test_status" -ne 0 ]; then
+              mkdir -p core/database/build/outputs/ci-diagnostics
+              adb -s "$ANDROID_SERIAL" logcat -d -v threadtime > core/database/build/outputs/ci-diagnostics/emulator-logcat.txt
+              grep -E "AndroidRuntime|AndroidJUnitRunner|TestRunner|FATAL EXCEPTION|NoClassDefFoundError|ClassNotFoundException|SanadatDatabaseTest" core/database/build/outputs/ci-diagnostics/emulator-logcat.txt | tail -n 300 || true
+              find core/database/build/reports/androidTests core/database/build/outputs/androidTest-results -type f -maxdepth 6 -print 2>/dev/null || true
+            fi
+            exit "$test_status"
+      - name: Upload Room instrumentation diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aq-sanadat-room-test-results
+          path: |
+            core/database/build/reports/androidTests/connected/debug/**
+            core/database/build/outputs/androidTest-results/connected/debug/**
+            core/database/build/outputs/ci-diagnostics/**
+          if-no-files-found: warn
