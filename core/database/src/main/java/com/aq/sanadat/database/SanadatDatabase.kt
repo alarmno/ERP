@@ -42,7 +42,8 @@ abstract class SanadatDatabase : RoomDatabase() {
     }
 }
 
-internal object PostedJournalImmutabilityCallback : RoomDatabase.Callback() {
+/** Installs SQLite guards that prevent mutation of posted journal entries and lines. */
+object PostedJournalImmutabilityCallback : RoomDatabase.Callback() {
     private val triggers = listOf(
         """CREATE TRIGGER IF NOT EXISTS prevent_posted_journal_update BEFORE UPDATE ON journal_entries WHEN OLD.status = 'POSTED' BEGIN SELECT RAISE(ABORT, 'Posted journal entries are immutable'); END""",
         """CREATE TRIGGER IF NOT EXISTS prevent_posted_journal_delete BEFORE DELETE ON journal_entries WHEN OLD.status = 'POSTED' BEGIN SELECT RAISE(ABORT, 'Posted journal entries are immutable'); END""",
