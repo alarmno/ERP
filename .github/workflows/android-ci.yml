@@ -6,7 +6,7 @@ on:
     branches: ["main"]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   unit-and-build:
     runs-on: ubuntu-latest
@@ -35,6 +35,17 @@ jobs:
           echo "::group::Exported Room schema v1"
           cat "$schema_file"
           echo "::endgroup::"
+      - name: Commit generated Room schema on rebuild branches
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/rebuild/')
+        run: |
+          schema_file=core/database/schemas/com.aq.sanadat.database.SanadatDatabase/1.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$schema_file"
+          if ! git diff --cached --quiet; then
+            git commit -m "Add exported Room schema v1"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
       - name: Upload exported Room schema
         uses: actions/upload-artifact@v4
         with:
