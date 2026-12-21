@@ -12,12 +12,13 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -26,17 +27,16 @@ jobs:
         run: bash .github/scripts/install-android-sdk.sh
       - name: Verify development environment
         run: bash .github/scripts/verify-android-environment.sh
-      - name: Domain unit tests
-        run: ./gradlew :core:domain:test --no-daemon
+      - name: All unit tests
+        run: ./gradlew test --stacktrace --no-daemon
       - name: Assemble debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon
-      - name: Verify and expose exported Room schema v2
+        run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
+      - name: Verify Room schema v1 to v2
         run: |
-          schema_file=core/database/schemas/com.aq.sanadat.database.SanadatDatabase/2.json
-          test -s "$schema_file"
-          echo "::group::Exported Room schema v2"
-          cat "$schema_file"
-          echo "::endgroup::"
+          schema_dir=core/database/schemas/com.aq.sanadat.database.SanadatDatabase
+          test -s "$schema_dir/1.json"
+          test -s "$schema_dir/2.json"
+          python3 .github/scripts/verify-room-schema.py "$schema_dir/1.json" "$schema_dir/2.json"
       - name: Commit generated Room schema v2 on rebuild branches
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/rebuild/')
         run: |
@@ -48,11 +48,11 @@ jobs:
             git commit -m "Add exported Room schema v2"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
-      - name: Upload exported Room schema v2
+      - name: Upload Room schema v1 and v2
         uses: actions/upload-artifact@v4
         with:
           name: aq-sanadat-room-schema-v2
-          path: core/database/schemas/com.aq.sanadat.database.SanadatDatabase/2.json
+          path: core/database/schemas/com.aq.sanadat.database.SanadatDatabase/*.json
           if-no-files-found: error
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -60,16 +60,16 @@ jobs:
           name: aq-sanadat-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
   database-instrumentation:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-      ANDROID_I_WANT_MY_TCG: "yes"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
