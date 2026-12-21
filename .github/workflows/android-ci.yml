@@ -27,32 +27,32 @@ jobs:
       - name: Verify development environment
         run: bash .github/scripts/verify-android-environment.sh
       - name: Domain unit tests
-        run: ./gradlew :core:domain:test
+        run: ./gradlew :core:domain:test --no-daemon
       - name: Assemble debug APK
-        run: ./gradlew :app:assembleDebug
-      - name: Verify and expose exported Room schema
+        run: ./gradlew :app:assembleDebug --no-daemon
+      - name: Verify and expose exported Room schema v2
         run: |
           schema_file=core/database/schemas/com.aq.sanadat.database.SanadatDatabase/2.json
           test -s "$schema_file"
-          echo "::group::Exported Room schema v1"
+          echo "::group::Exported Room schema v2"
           cat "$schema_file"
           echo "::endgroup::"
-      - name: Commit generated Room schema on rebuild branches
+      - name: Commit generated Room schema v2 on rebuild branches
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/rebuild/')
         run: |
-          schema_file=core/database/schemas/com.aq.sanadat.database.SanadatDatabase/1.json
+          schema_file=core/database/schemas/com.aq.sanadat.database.SanadatDatabase/2.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$schema_file"
           if ! git diff --cached --quiet; then
-            git commit -m "Add exported Room schema v1"
+            git commit -m "Add exported Room schema v2"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
-      - name: Upload exported Room schema
+      - name: Upload exported Room schema v2
         uses: actions/upload-artifact@v4
         with:
-          name: aq-sanadat-room-schema-v1
-          path: core/database/schemas/**/*.json
+          name: aq-sanadat-room-schema-v2
+          path: core/database/schemas/com.aq.sanadat.database.SanadatDatabase/2.json
           if-no-files-found: error
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
