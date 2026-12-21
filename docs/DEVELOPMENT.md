@@ -1,55 +1,90 @@
 # Android development environment
 
-## Pinned toolchain
+## Verified toolchain contract
 
-| Component | Required version |
+| Component | Required value |
 |---|---|
-| JDK | 17 (Temurin recommended) |
-| Gradle | 8.13 via the checked-in Gradle Wrapper |
+| Runner OS in CI | Ubuntu 24.04 |
+| JDK | Temurin 17 |
+| Gradle | 8.13, through the checked-in Wrapper only |
 | Android compile SDK | API 35 |
-| Android platform for instrumentation | API 34 |
+| Android instrumentation emulator | API 34, x86_64, Pixel 2 profile |
 | Android Build Tools | 35.0.0 |
-| Emulator | API 34, x86_64 (CI profile: Pixel 2) |
+| Android Platform Tools | Installed through SDK Manager |
+| Android Emulator | Installed through SDK Manager |
+| Android Gradle Plugin | 8.9.2 |
+| Kotlin | 2.1.21 |
+| KSP | 2.1.21-2.0.1 |
+| Room | 2.7.2 |
+| Application ID | com.aq.sanadat |
+| Room database | aq_sanadat.db, schema version 2 |
 
-Use the repository wrapper as the source of truth; do not build with a different globally installed Gradle version.
+The versions above are the repository contract. Do not use a globally installed Gradle version or silently upgrade the Android/Kotlin/Room toolchain during feature work. Change versions as a separate, tested dependency update.
+
+## Required environment variables
+
+Set both variables to the same Android SDK directory:
+
+- `ANDROID_HOME`
+- `ANDROID_SDK_ROOT`
+
+Do not commit `local.properties`; it is machine-specific and ignored by Git.
 
 ## Linux / macOS setup
 
-1. Install JDK 17 and Android command-line tools.
-2. Set `ANDROID_HOME` to the SDK directory (and optionally `ANDROID_SDK_ROOT` to the same path).
-3. Install and verify the pinned SDK/toolchain:
+1. Install JDK 17 (Temurin recommended).
+2. Install Android SDK Command-line Tools.
+3. Set `ANDROID_HOME` and `ANDROID_SDK_ROOT` to the SDK directory.
+4. From the repository root, install and verify the required SDK packages:
 
    ```bash
    bash .github/scripts/install-android-sdk.sh
    bash .github/scripts/verify-android-environment.sh
    ```
 
-4. Run the CI build gates:
+5. Run the same gates used by CI:
 
    ```bash
-   ./gradlew :core:domain:test
-   ./gradlew :app:assembleDebug
+   ./gradlew test --stacktrace --no-daemon
+   ./gradlew :app:assembleDebug --stacktrace --no-daemon
+   ./gradlew :app:connectedDebugAndroidTest --stacktrace --no-daemon
    ```
 
-5. Start an API 34 emulator, wait for Android boot completion, then run:
-
-   ```bash
-   ./gradlew :app:connectedDebugAndroidTest
-   ```
+6. For instrumentation, create/start an API 34 x86_64 emulator and wait until `adb shell getprop sys.boot_completed` returns `1`.
 
 ## Windows setup
 
-Install JDK 17, Android command-line tools, and Git Bash. Set `ANDROID_HOME` to the SDK directory. Run the two `.github/scripts/*.sh` setup scripts from Git Bash, then use PowerShell:
+Install JDK 17, Android SDK Command-line Tools, and Git Bash. Set `ANDROID_HOME` and `ANDROID_SDK_ROOT` to the same SDK directory. Run the SDK installation and verification scripts from Git Bash, then run the Gradle Wrapper from PowerShell:
 
 ```powershell
-.\gradlew.bat :core:domain:test
-.\gradlew.bat :app:assembleDebug
-.\gradlew.bat :app:connectedDebugAndroidTest
+.\gradlew.bat test --stacktrace --no-daemon
+.\gradlew.bat :app:assembleDebug --stacktrace --no-daemon
+.\gradlew.bat :app:connectedDebugAndroidTest --stacktrace --no-daemon
 ```
+
+## CI execution
+
+The Android CI workflow has two isolated jobs:
+
+1. `unit-and-build`: installs the SDK packages, verifies JDK/Gradle/SDK, runs all unit tests, assembles the Debug APK, validates both Room schema versions, commits generated schema v2 on rebuild branches, and uploads the schema plus APK.
+2. `database-instrumentation`: installs and verifies the emulator toolchain, boots API 34 x86_64, runs app-targeted Room instrumentation tests, validates the generated JUnit XML, and uploads test reports and diagnostics.
+
+The Room schema check requires both the checked-in v1 baseline and generated v2 schema. It verifies that v2 declares `invoices.updatedAt` as `INTEGER NOT NULL DEFAULT 0`.
 
 ## Acceptance gates
 
-- Environment verification must pass before Gradle tasks.
-- Domain tests and debug APK assembly must both pass.
-- Room instrumentation is accepted only with valid JUnit XML showing `tests > 0`, `failures=0`, and `errors=0`.
-- A failed gate blocks phase progression. Fix the cause and rerun the affected gate; never infer success from compilation alone.
+- Environment verification passes before Gradle tasks.
+- `./gradlew test` passes.
+- `:app:assembleDebug` passes and the APK artifact is present.
+- `:app:connectedDebugAndroidTest` passes on the API 34 emulator.
+- Instrumentation XML must exist and show `tests > 0`, `failures=0`, and `errors=0`.
+- Both Room schema v1 and v2 must be present; v2 must pass the schema validator.
+- A failed gate blocks phase progression. Diagnose the actual failing step, fix it, and rerun; do not infer success from a compile-only result.
+
+## Troubleshooting
+
+- **SDK Manager missing:** install Android SDK Command-line Tools and confirm that an executable `sdkmanager` exists under `$ANDROID_HOME/cmdline-tools`.
+- **License failure:** rerun `bash .github/scripts/install-android-sdk.sh` and inspect the SDK Manager output.
+- **Wrong Java/Gradle:** use JDK 17 and `./gradlew`; the verification script enforces Gradle 8.13.
+- **Emulator/ADB startup:** inspect the `aq-sanadat-room-test-results` artifact for ADB device state, emulator logcat, test XML, and UTP logs.
+- **Room schema mismatch:** inspect the KSP-generated `2.json`, run `python3 .github/scripts/verify-room-schema.py <v1.json> <v2.json>`, and do not edit the historical v1 schema.
