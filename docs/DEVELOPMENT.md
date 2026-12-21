@@ -45,7 +45,7 @@ Do not commit `local.properties`; it is machine-specific and ignored by Git.
 5. Run the same gates used by CI:
 
    ```bash
-   ./gradlew test --stacktrace --no-daemon
+   ./gradlew test testDebugUnitTest --stacktrace --no-daemon
    ./gradlew :app:assembleDebug --stacktrace --no-daemon
    ./gradlew :app:connectedDebugAndroidTest --stacktrace --no-daemon
    ```
@@ -57,7 +57,7 @@ Do not commit `local.properties`; it is machine-specific and ignored by Git.
 Install JDK 17, Android SDK Command-line Tools, and Git Bash. Set `ANDROID_HOME` and `ANDROID_SDK_ROOT` to the same SDK directory. Run the SDK installation and verification scripts from Git Bash, then run the Gradle Wrapper from PowerShell:
 
 ```powershell
-.\gradlew.bat test --stacktrace --no-daemon
+.\gradlew.bat test testDebugUnitTest --stacktrace --no-daemon
 .\gradlew.bat :app:assembleDebug --stacktrace --no-daemon
 .\gradlew.bat :app:connectedDebugAndroidTest --stacktrace --no-daemon
 ```
@@ -66,7 +66,7 @@ Install JDK 17, Android SDK Command-line Tools, and Git Bash. Set `ANDROID_HOME`
 
 The Android CI workflow has two isolated jobs:
 
-1. `unit-and-build`: installs the SDK packages, verifies JDK/Gradle/SDK, runs all unit tests, assembles the Debug APK, validates both Room schema versions, commits generated schema v2 on rebuild branches, and uploads the schema plus APK.
+1. `unit-and-build`: installs the SDK packages, verifies JDK/Gradle/SDK, runs JVM and Android unit-test tasks, assembles the Debug APK, validates both Room schema versions, commits generated schema v2 on rebuild branches, and uploads the schema plus APK.
 2. `database-instrumentation`: installs and verifies the emulator toolchain, boots API 34 x86_64, runs app-targeted Room instrumentation tests, validates the generated JUnit XML, and uploads test reports and diagnostics.
 
 The Room schema check requires both the checked-in v1 baseline and generated v2 schema. It verifies that v2 declares `invoices.updatedAt` as `INTEGER NOT NULL DEFAULT 0`.
@@ -74,7 +74,7 @@ The Room schema check requires both the checked-in v1 baseline and generated v2 
 ## Acceptance gates
 
 - Environment verification passes before Gradle tasks.
-- `./gradlew test` passes.
+- `./gradlew test testDebugUnitTest` passes.
 - `:app:assembleDebug` passes and the APK artifact is present.
 - `:app:connectedDebugAndroidTest` passes on the API 34 emulator.
 - Instrumentation XML must exist and show `tests > 0`, `failures=0`, and `errors=0`.
