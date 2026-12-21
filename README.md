@@ -21,7 +21,7 @@ Requires JDK 17, Android SDK Platforms 34 and 35, and Android Build Tools 35.0.0
 ```bash
 bash .github/scripts/install-android-sdk.sh
 bash .github/scripts/verify-android-environment.sh
-./gradlew test
+./gradlew test testDebugUnitTest
 ./gradlew :app:assembleDebug
 ./gradlew :app:connectedDebugAndroidTest
 ```
