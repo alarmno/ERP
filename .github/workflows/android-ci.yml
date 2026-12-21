@@ -9,8 +9,6 @@ permissions:
   contents: read
 jobs:
   unit-and-build:
-    permissions:
-      contents: write
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -37,17 +35,6 @@ jobs:
           test -s "$schema_dir/1.json"
           test -s "$schema_dir/2.json"
           python3 .github/scripts/verify-room-schema.py "$schema_dir/1.json" "$schema_dir/2.json"
-      - name: Commit generated Room schema v2 on rebuild branches
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/rebuild/')
-        run: |
-          schema_file=core/database/schemas/com.aq.sanadat.database.SanadatDatabase/2.json
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$schema_file"
-          if ! git diff --cached --quiet; then
-            git commit -m "Add exported Room schema v2"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
       - name: Upload Room schema v1 and v2
         uses: actions/upload-artifact@v4
         with:
@@ -78,6 +65,12 @@ jobs:
         run: bash .github/scripts/install-android-sdk.sh
       - name: Verify development environment
         run: bash .github/scripts/verify-android-environment.sh
+      - name: Verify checked-in Room migration schemas
+        run: |
+          schema_dir=core/database/schemas/com.aq.sanadat.database.SanadatDatabase
+          test -s "$schema_dir/1.json"
+          test -s "$schema_dir/2.json"
+          python3 .github/scripts/verify-room-schema.py "$schema_dir/1.json" "$schema_dir/2.json"
       - name: Run app-targeted Room instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
