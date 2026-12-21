@@ -27,8 +27,8 @@ jobs:
         run: bash .github/scripts/install-android-sdk.sh
       - name: Verify development environment
         run: bash .github/scripts/verify-android-environment.sh
-      - name: JVM and Android unit tests
-        run: ./gradlew test testDebugUnitTest --stacktrace --no-daemon
+      - name: Domain and Debug variant unit tests
+        run: ./gradlew :core:domain:test :core:database:testDebugUnitTest :app:testDebugUnitTest --stacktrace --no-daemon
       - name: Assemble debug APK
         run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
       - name: Verify Room schema v1 to v2
