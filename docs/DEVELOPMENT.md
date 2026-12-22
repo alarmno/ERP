@@ -14,7 +14,7 @@
 | Android Emulator | Installed through SDK Manager |
 | Android Gradle Plugin | 8.9.2 |
 | Kotlin | 2.1.21 |
-| KSP | 2.1.21-2.0.1 |
+| KSP | 2.1.21-2.0.2 |
 | Room | 2.7.2 |
 | Application ID | com.aq.sanadat |
 | Room database | aq_sanadat.db, schema version 2 |
@@ -88,3 +88,16 @@ The Room schema check requires both the checked-in v1 baseline and generated v2 
 - **Wrong Java/Gradle:** use JDK 17 and `./gradlew`; the verification script enforces Gradle 8.13.
 - **Emulator/ADB startup:** inspect the emulator-runner section of the failed job log first. The emulator action must successfully boot before the Room test script and its diagnostic trap can run; therefore a boot failure may not produce the test-results artifact. On hosted Ubuntu without KVM, keep `ANDROID_I_WANT_MY_TCG=yes` with `disable-linux-hw-accel: true` so current Emulator versions permit TCG software emulation. Once booted, inspect the `aq-sanadat-room-test-results` artifact for ADB state, logcat, test XML, and UTP logs.
 - **Room schema mismatch:** inspect the KSP-generated `2.json`, run `python3 .github/scripts/verify-room-schema.py <v1.json> <v2.json>`, and do not edit the historical v1 schema.
+
+
+## Latest verified CI baseline
+
+Run [51119105447](https://github.com/alarmno/ERP/actions/runs/51119105447) completed successfully on 2026-12-22 for commit `a9111c39aa76de6e7f66ebc61b88404901ba27b0` on `rebuild/aqsmart-android-foundation`.
+
+- Environment verifier: `ENVIRONMENT_VERIFIED java=17 gradle=8.13 android_api=34,35 build_tools=35.0.0 emulator=present adb=present`.
+- Unit-test and Debug APK job: successful; `:app:assembleDebug` and Room schema v1→v2 validation passed.
+- Emulator: API 34 x86_64 booted successfully; Room instrumentation reported `tests=7, failures=0, errors=0`.
+- Artifacts: `aq-sanadat-debug-apk` (9,419,235 bytes), `aq-sanadat-room-schema-v2`, and `aq-sanadat-room-test-results` uploaded.
+- KSP version in the current root build configuration is `2.1.21-2.0.2`.
+
+This certifies the hosted CI build/test path for the current branch revision. It does not install Android Studio or the SDK on a developer's personal workstation, and it does not yet certify release signing, Play publishing, or complete end-to-end coverage of every application screen.
