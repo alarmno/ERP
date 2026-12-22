@@ -21,6 +21,12 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Validate Codespaces development container configuration
+        run: |
+          python3 -m json.tool .devcontainer/devcontainer.json >/dev/null
+          bash -n .devcontainer/bootstrap-android.sh
+          test -s .devcontainer/Dockerfile
+          grep -q 'ANDROID_HOME=/opt/android-sdk' .devcontainer/Dockerfile
       - name: Install pinned Android SDK packages
         run: bash .github/scripts/install-android-sdk.sh
       - name: Verify development environment
