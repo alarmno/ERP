@@ -66,8 +66,8 @@ Install JDK 17, Android SDK Command-line Tools, and Git Bash. Set `ANDROID_HOME`
 
 The Android CI workflow has two isolated jobs:
 
-1. `unit-and-build`: installs the SDK packages, verifies JDK/Gradle/SDK, runs Domain and Android Debug-variant unit-test tasks, assembles the Debug APK, validates both Room schema versions, commits generated schema v2 on rebuild branches, and uploads the schema plus APK.
-2. `database-instrumentation`: installs and verifies the emulator toolchain, boots API 34 x86_64, runs app-targeted Room instrumentation tests, validates the generated JUnit XML, and uploads test reports and diagnostics.
+1. `unit-and-build`: installs the SDK packages, verifies JDK/Gradle/SDK, runs Domain and Android Debug-variant unit-test tasks, assembles the Debug APK, validates the checked-in Room schema v1 and v2, and uploads the schema plus APK. Schema files are committed inputs; CI does not push generated files.
+2. `database-instrumentation`: installs and verifies the emulator toolchain, boots API 34 x86_64, runs app-targeted Room instrumentation tests, validates the generated JUnit XML, and uploads test reports and diagnostics. GitHub-hosted Ubuntu runners may not expose KVM; the emulator is explicitly configured to use TCG software CPU emulation through `ANDROID_I_WANT_MY_TCG=yes` when hardware acceleration is disabled.
 
 The Room schema check requires both the checked-in v1 baseline and generated v2 schema. CI runs only Debug KSP tasks in a single variant path; do not use the aggregate `test` task here because it can schedule Debug and Release KSP schema writers concurrently against the same schema directory. It verifies that v2 declares `invoices.updatedAt` as `INTEGER NOT NULL DEFAULT 0`.
 
@@ -86,5 +86,5 @@ The Room schema check requires both the checked-in v1 baseline and generated v2 
 - **SDK Manager missing:** install Android SDK Command-line Tools and confirm that an executable `sdkmanager` exists under `$ANDROID_HOME/cmdline-tools`.
 - **License failure:** rerun `bash .github/scripts/install-android-sdk.sh` and inspect the SDK Manager output.
 - **Wrong Java/Gradle:** use JDK 17 and `./gradlew`; the verification script enforces Gradle 8.13.
-- **Emulator/ADB startup:** inspect the `aq-sanadat-room-test-results` artifact for ADB device state, emulator logcat, test XML, and UTP logs.
+- **Emulator/ADB startup:** inspect the emulator-runner section of the failed job log first. The emulator action must successfully boot before the Room test script and its diagnostic trap can run; therefore a boot failure may not produce the test-results artifact. On hosted Ubuntu without KVM, keep `ANDROID_I_WANT_MY_TCG=yes` with `disable-linux-hw-accel: true` so current Emulator versions permit TCG software emulation. Once booted, inspect the `aq-sanadat-room-test-results` artifact for ADB state, logcat, test XML, and UTP logs.
 - **Room schema mismatch:** inspect the KSP-generated `2.json`, run `python3 .github/scripts/verify-room-schema.py <v1.json> <v2.json>`, and do not edit the historical v1 schema.
