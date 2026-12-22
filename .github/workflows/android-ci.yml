@@ -73,6 +73,11 @@ jobs:
           python3 .github/scripts/verify-room-schema.py "$schema_dir/1.json" "$schema_dir/2.json"
       - name: Run app-targeted Room instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub-hosted Ubuntu runners may not expose KVM to the emulator.
+          # The action uses -accel off when disable-linux-hw-accel is true;
+          # current Emulator builds require explicit opt-in to TCG software emulation.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 34
           arch: x86_64
