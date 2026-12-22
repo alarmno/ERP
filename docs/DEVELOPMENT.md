@@ -30,6 +30,25 @@ Set both variables to the same Android SDK directory:
 
 Do not commit `local.properties`; it is machine-specific and ignored by Git.
 
+## Persistent GitHub Codespaces environment
+
+The repository includes a Dev Container under `.devcontainer/`. Create the Codespace from branch `rebuild/aqsmart-android-foundation` (do not choose `main` while this foundation is under validation):
+
+1. Open the repository on GitHub.
+2. Select **Code → Codespaces → Create codespace on rebuild/aqsmart-android-foundation**.
+3. Wait for the container's post-create bootstrap to finish. It installs Android Command-line Tools, accepts SDK licenses, installs the pinned API 34/35 platforms, Build Tools 35.0.0, Platform Tools and Emulator, then runs the same environment verifier used by CI.
+4. In the Codespace terminal, run:
+
+   ```bash
+   bash .github/scripts/verify-android-environment.sh
+   ./gradlew :core:domain:test :core:database:testDebugUnitTest :app:testDebugUnitTest --stacktrace --no-daemon
+   ./gradlew :app:assembleDebug --stacktrace --no-daemon
+   ```
+
+The Codespace is the persistent interactive development workspace; its home directory and Gradle caches persist across stop/start cycles. GitHub Actions remains the clean-room acceptance environment and runs emulator instrumentation on its hosted API 34 emulator. Do not assume a nested Android emulator will run inside every Codespace host: use CI's emulator job as the required device-test gate. A Codespace itself is not created by committing these configuration files; the repository owner/member must create it from the GitHub Codespaces UI, subject to account/org policy, availability and included usage.
+
+To resume work, open the existing Codespace from **Code → Codespaces**. To change the machine size or rebuild the container, use the Codespace's configuration controls; avoid deleting the Codespace if its uncommitted workspace data is needed.
+
 ## Linux / macOS setup
 
 1. Install JDK 17 (Temurin recommended).
